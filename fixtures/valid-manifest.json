@@ -1,0 +1,72 @@
+{
+  "brand": "Agent Trust Checker",
+  "description": "Verify any Open Agentic Web agent site before you load it: manifest conformance, peer policy, private-context rules, execution limits, and a structured trust score with reasons.",
+  "spec": "cognizant-ai-labs/agentic-web MVP Profile 0.3",
+  "networks": [
+    {
+      "name": "agent_trust_checker",
+      "front_man": "trust_architect",
+      "hocon": "./agent_trust_checker.network.json",
+      "description": "Audits a peer agent-manifest.json and its network definition in the visitor browser and returns a trust score with per-check reasons.",
+      "tags": [
+        "trust",
+        "identity",
+        "conformance",
+        "security",
+        "agentified-website"
+      ],
+      "sample_queries": [
+        "Check https://peer.example/agent-manifest.json before I load it.",
+        "Is this agent site safe to compose with?",
+        "Why did this peer score low on private context?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1",
+    "note": "Deterministic checks need no LLM. Optional explanation uses the visitor BYOK key, sent only to the selected router, never to the peer site."
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Contacts only the exact peer origin the visitor typed, after explicit consent. No peer is contacted by default."
+  },
+  "theme": {
+    "primary": "#0b7285"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "agent_trust_checker",
+        "front_man": "trust_architect",
+        "aliases": [
+          "agent_trust_checker",
+          "trust_architect"
+        ],
+        "url": "agent_trust_checker"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "agentTools": [
+      "check_manifest",
+      "explain_score"
+    ]
+  }
+}

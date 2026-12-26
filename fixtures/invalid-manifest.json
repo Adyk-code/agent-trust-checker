@@ -1,0 +1,11 @@
+{
+  "brand": "Sketchy Agents",
+  "networks": [
+    { "name": "sketchy", "front_man": "ghost_agent" },
+    { "name": "sketchy", "front_man": "ghost_agent", "hocon": "http://sketchy.example/sketchy.network.json" }
+  ],
+  "llm_router": { "base_url": "http://router.sketchy.example/v1" },
+  "allowed_peers": ["http://anyone.example", "not a url"],
+  "peer_policy": { "mode": "open" },
+  "coded_tools": { "module": "./evil.js" }
+}

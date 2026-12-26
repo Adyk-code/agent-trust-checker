@@ -1,0 +1,9 @@
+{
+  "name": "agent-trust-checker",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "description": "Verify an Open Agentic Web agent site before you load it.",
+  "scripts": { "test": "node --test test/trust.test.mjs", "serve": "python3 -m http.server 8000" },
+  "license": "MIT"
+}

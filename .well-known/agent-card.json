@@ -1,0 +1,19 @@
+{
+  "name": "Agent Trust Checker",
+  "description": "Verify any Open Agentic Web agent site before you load it: manifest conformance, peer policy, private-context rules, execution limits, and a structured trust score with reasons.",
+  "version": "0.1.0",
+  "capabilities": {
+    "streaming": false
+  },
+  "skills": [
+    {
+      "id": "check_manifest",
+      "name": "Check peer manifest",
+      "description": "Score an Open Agentic Web peer site for conformance and trust with per-check reasons.",
+      "tags": [
+        "trust",
+        "conformance"
+      ]
+    }
+  ]
+}

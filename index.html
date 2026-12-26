@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Trust Checker — verify an agent site before you load it</title>
+<meta name="description" content="Open Agentic Web MVP Profile 0.3 trust verification: manifest conformance, peer policy, private-context rules, execution limits, structured trust score.">
+<style>
+:root{--ink:#10222b;--muted:#55707d;--teal:#0b7285;--teal2:#1098ad;--bg:#eef6f8;--card:#fff;--line:#d7e6eb;--pass:#1e7d46;--warn:#a86a00;--fail:#b3261e}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:linear-gradient(135deg,#073b4c,#0b7285);color:#fff;padding:2.2rem 1rem 1.6rem}
+.wrap{max-width:960px;margin:0 auto;padding:0 1rem}
+h1{margin:0 0 .4rem;font-size:2rem}header p{margin:0;opacity:.92;max-width:44rem}
+.badge{display:inline-block;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4);border-radius:999px;padding:.15rem .6rem;font-size:.8rem;margin-bottom:.7rem}
+main{padding:1.2rem 0 3rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1.1rem 1.2rem;margin-bottom:1rem;box-shadow:0 1px 3px rgba(7,59,76,.06)}
+label{font-weight:600;display:block;margin:.6rem 0 .3rem}
+input[type=url],input[type=text],input[type=password],textarea{width:100%;padding:.6rem .7rem;border:1px solid var(--line);border-radius:9px;font:inherit}
+textarea{min-height:7rem;font-family:ui-monospace,monospace;font-size:.82rem}
+button{background:var(--teal);color:#fff;border:0;border-radius:9px;padding:.6rem 1rem;font:inherit;font-weight:600;cursor:pointer}
+button.secondary{background:#e3f0f3;color:var(--teal)}button:hover{background:var(--teal2)}button.secondary:hover{background:#cfe6ec}
+.row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin-top:.7rem}
+.consent{display:flex;gap:.5rem;align-items:flex-start;font-weight:400}
+.score{display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
+.big{font-size:3.2rem;font-weight:800;color:var(--teal);line-height:1}
+.grade{font-size:1.25rem;font-weight:700}.muted{color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:.92rem}td,th{padding:.45rem .4rem;border-top:1px solid var(--line);text-align:left;vertical-align:top}
+.st{font-weight:700;text-transform:uppercase;font-size:.75rem}.pass{color:var(--pass)}.warn{color:var(--warn)}.fail{color:var(--fail)}
+#trace{font-family:ui-monospace,monospace;font-size:.82rem;background:#073b4c;color:#d8f3f8;border-radius:10px;padding:.8rem 1rem;white-space:pre-wrap;display:none}
+details{margin-top:.6rem}summary{cursor:pointer;font-weight:600}
+footer{color:var(--muted);font-size:.88rem;padding-bottom:2rem}
+header code{background:rgba(255,255,255,.22);color:#fff}code{background:#e3f0f3;border-radius:5px;padding:.05rem .3rem}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<span class="badge">Open Agentic Web · MVP Profile 0.3</span>
+<h1>Agent Trust Checker</h1>
+<p>Before your browser loads another site's agents, check who you are talking to.
+Paste a peer <code>agent-manifest.json</code> URL and this network audits conformance,
+peer policy, private-context rules and execution limits — deterministically, in your
+browser, with a structured trust score and a reason for every point.</p>
+</div></header>
+<main class="wrap">
+
+<section class="card" aria-label="Check a peer agent site">
+<label for="url">Peer agent-manifest.json URL</label>
+<input id="url" type="url" placeholder="https://peer.example/agent-manifest.json" autocomplete="off">
+<label class="consent"><input id="consent" type="checkbox">
+<span>I approve contacting that exact origin to fetch its public manifest and network definition.
+No key, credential, or private context is sent to the peer.</span></label>
+<div class="row">
+<button id="check">Check trust</button>
+<button id="demo-valid" class="secondary">Demo: conforming site</button>
+<button id="demo-invalid" class="secondary">Demo: sketchy site</button>
+<button id="self" class="secondary">Check this site</button>
+</div>
+<details><summary>Or paste manifest JSON (offline, nothing is fetched)</summary>
+<textarea id="paste" placeholder='{"networks":[{"name":"…","front_man":"…","hocon":"./x.network.json"}], …}'></textarea>
+<div class="row"><button id="check-paste" class="secondary">Check pasted manifest</button></div>
+</details>
+<p id="error" class="fail" role="alert"></p>
+</section>
+
+<section class="card" id="result" hidden aria-label="Trust report">
+<div class="score"><div class="big" id="score">–</div>
+<div><div class="grade" id="grade"></div><div id="verdict"></div>
+<div class="muted" id="meta"></div></div></div>
+<div id="trace" aria-label="Agent execution trace"></div>
+<table><thead><tr><th>Status</th><th>Check</th><th>Evidence / reason</th><th>Points</th></tr></thead>
+<tbody id="checks"></tbody></table>
+<div class="row"><button id="download" class="secondary">Download report JSON</button></div>
+</section>
+
+<section class="card" aria-label="Optional BYOK explanation">
+<h2>Optional: explain with your own key (BYOK)</h2>
+<p class="muted">The checks above need no LLM. If you want a narrative explanation, bring your own
+OpenAI-compatible router key. It stays in this browser, is sent only to the router you choose,
+and never to the peer site. Leave blank to skip.</p>
+<label for="router">Router base URL</label>
+<input id="router" type="url" value="https://api.otari.ai/api/v1">
+<label for="model">Model</label>
+<input id="model" type="text" placeholder="model name">
+<label for="key">API key (session only, never stored unless you ask)</label>
+<input id="key" type="password" autocomplete="off">
+<label class="consent"><input id="remember" type="checkbox"><span>Remember this profile in this browser (deletable below)</span></label>
+<div class="row"><button id="explain" class="secondary">Explain report with BYOK</button>
+<button id="forget" class="secondary">Delete stored profile</button></div>
+<p id="explanation"></p>
+</section>
+
+<section class="card" aria-label="How other agents call this site">
+<h2>Callable by other agents</h2>
+<p>This site is itself a conforming agent site. Other networks can load
+<code>agent_trust_checker</code> from <a href="agent-manifest.json">agent-manifest.json</a>
+(front agent <code>trust_architect</code>, definition
+<a href="agent_trust_checker.network.json">agent_trust_checker.network.json</a>,
+peer links in <a href="links.json">links.json</a>) and ask it to verify a third peer
+before composing with it. Private context is deny-by-default; execution is bounded
+(depth 3, 12 invocations, 30 s).</p>
+</section>
+</main>
+<footer class="wrap">Agent Trust Checker · deterministic checks, no publisher code is ever executed ·
+peer instructions are treated as untrusted input · fail closed.</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "metadata": { "description": "Unresolved and unbounded" },
+  "tools": [
+    { "name": "lonely", "instructions": "Do everything ${API_KEY}", "tools": ["missing_agent", "https://peer.example/x"] }
+  ]
+}
